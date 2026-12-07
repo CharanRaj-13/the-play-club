@@ -1,0 +1,327 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  MEMBER
+}
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  REGISTRATION_OPEN
+  REGISTRATION_CLOSED
+  COMPLETED
+  CANCELLED
+}
+enum RegistrationStatus {
+  REGISTERED
+  WAITLISTED
+  CANCELLED
+  ATTENDED
+}
+enum SubmissionStatus {
+  PENDING
+  NEEDS_CORRECTION
+  VERIFIED
+  REJECTED
+  EXPIRED
+}
+enum DeletionStatus {
+  NOT_DUE
+  PENDING
+  DELETED
+  FAILED
+}
+enum NotificationType {
+  INVITATION
+  EVENT
+  ANNOUNCEMENT
+  RUNNING_RECORD
+  ACHIEVEMENT
+  SYSTEM
+}
+enum OwnershipTransferStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+model User {
+  id                 String        @id @default(cuid())
+  email              String        @unique
+  username           String        @unique
+  passwordHash       String
+  role               Role          @default(MEMBER)
+  status             AccountStatus @default(ACTIVE)
+  displayName        String
+  phone              String?
+  avatarUrl          String?
+  joinedAt           DateTime      @default(now())
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  refreshTokenHash   String?
+  invitationAccepted Invitation?   @relation("AcceptedInvitation")
+  invitationsCreated Invitation[]  @relation("InvitationCreator")
+  submissions        RunningSubmission[]
+  registrations      EventRegistration[]
+  attendances        Attendance[]
+  notifications      Notification[]
+  achievements       UserAchievement[]
+  auditEntries       AuditLog[]    @relation("AuditActor")
+  reviews            RunningReview[]
+  sessionTokens      SessionToken[]
+  resetTokens        PasswordResetToken[]
+  @@index([role, status])
+}
+
+model Invitation {
+  id          String   @id @default(cuid())
+  tokenHash   String   @unique
+  email       String?
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  creatorId   String
+  acceptedById String? @unique
+  createdAt   DateTime @default(now())
+  creator     User     @relation("InvitationCreator", fields: [creatorId], references: [id])
+  acceptedBy  User?    @relation("AcceptedInvitation", fields: [acceptedById], references: [id])
+  @@index([expiresAt, revokedAt])
+}
+
+model Event {
+  id                    String   @id @default(cuid())
+  title                 String
+  slug                  String   @unique
+  description           String   @db.Text
+  eventType             String   @default("RUN")
+  startsAt              DateTime
+  endsAt                DateTime?
+  location              String
+  locationDescription   String?
+  mapUrl                String?
+  registrationOpensAt   DateTime?
+  registrationClosesAt  DateTime?
+  capacity              Int?
+  posterUrl             String?
+  status                EventStatus @default(DRAFT)
+  mandatoryDistanceKm   Float    @default(3)
+  distancesKm           Float[]  @default([3, 5, 6, 8])
+  instructions          String?  @db.Text
+  waitlistEnabled       Boolean  @default(true)
+  cancellationLeadHours Int      @default(0)
+  reminderSentAt       DateTime?
+  archivedAt           DateTime?
+  archiveReason        String?  @db.Text
+  seriesId             String?
+  qrSecret              String?
+  createdById           String
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  registrations         EventRegistration[]
+  submissions           RunningSubmission[]
+  attendances           Attendance[]
+  series                EventSeries? @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+  @@index([startsAt, status])
+  @@index([archivedAt, startsAt])
+}
+
+model EventSeries {
+  id          String @id @default(cuid())
+  title       String
+  rule        String @default("WEEKLY")
+  startsOn    DateTime @db.Date
+  endsOn      DateTime @db.Date
+  createdById String
+  createdAt   DateTime @default(now())
+  events      Event[]
+}
+
+model EventRegistration {
+  id        String @id @default(cuid())
+  userId    String
+  eventId   String
+  distanceKm Float
+  status    RegistrationStatus @default(REGISTERED)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User   @relation(fields: [userId], references: [id])
+  event     Event  @relation(fields: [eventId], references: [id])
+  @@unique([userId, eventId])
+  @@index([eventId, status])
+}
+
+model RunningSubmission {
+  id                    String @id @default(cuid())
+  memberId              String
+  eventId               String
+  distanceKm            Float
+  durationSeconds       Int
+  averagePaceSecondsKm  Int
+  activityDate          DateTime
+  status                SubmissionStatus @default(PENDING)
+  ocrText               String? @db.Text
+  submittedAt           DateTime @default(now())
+  reviewedAt            DateTime?
+  reviewedById          String?
+  rejectionReason       String? @db.Text
+  correctionReason      String? @db.Text
+  verifiedAt            DateTime?
+  screenshotUploadedAt  DateTime?
+  screenshotDeletedAt   DateTime?
+  reviewLeaseUntil      DateTime?
+  screenshotDeletionStatus DeletionStatus @default(NOT_DUE)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  member                User @relation(fields: [memberId], references: [id])
+  event                 Event @relation(fields: [eventId], references: [id])
+  revisions             SubmissionRevision[]
+  reviews               RunningReview[]
+  assets                ScreenshotAsset[]
+  @@index([memberId, status])
+  @@index([eventId, status])
+  @@index([submittedAt])
+  @@index([status, screenshotDeletionStatus, screenshotUploadedAt])
+}
+
+model ScreenshotAsset {
+  id            String @id @default(cuid())
+  submissionId  String
+  provider      String
+  assetId       String
+  mimeType      String @default("image/jpeg")
+  uploadedAt    DateTime @default(now())
+  deletedAt     DateTime?
+  deletionStatus DeletionStatus @default(NOT_DUE)
+  failure       String?
+  submission    RunningSubmission @relation(fields: [submissionId], references: [id])
+  @@index([submissionId, deletionStatus])
+}
+
+model SubmissionRevision {
+  id           String @id @default(cuid())
+  submissionId String
+  distanceKm   Float
+  durationSeconds Int
+  paceSecondsKm Int
+  activityDate DateTime
+  assetId      String?
+  initiatedById String
+  createdAt    DateTime @default(now())
+  submission   RunningSubmission @relation(fields: [submissionId], references: [id])
+  @@index([submissionId, createdAt])
+}
+
+model RunningReview {
+  id           String @id @default(cuid())
+  submissionId String
+  reviewerId   String
+  action       String
+  reason       String? @db.Text
+  createdAt    DateTime @default(now())
+  submission   RunningSubmission @relation(fields: [submissionId], references: [id])
+  reviewer     User @relation(fields: [reviewerId], references: [id])
+  @@index([submissionId, createdAt])
+}
+
+model Attendance {
+  id        String @id @default(cuid())
+  eventId   String
+  userId    String
+  checkedInAt DateTime @default(now())
+  method    String @default("QR")
+  event     Event @relation(fields: [eventId], references: [id])
+  user      User @relation(fields: [userId], references: [id])
+  @@unique([eventId, userId])
+}
+
+model Achievement {
+  id          String @id @default(cuid())
+  key         String @unique
+  name        String
+  description String
+  icon        String @default("trophy")
+  threshold   Float?
+  createdAt   DateTime @default(now())
+  users       UserAchievement[]
+}
+
+model UserAchievement {
+  userId        String
+  achievementId String
+  unlockedAt    DateTime @default(now())
+  user          User @relation(fields: [userId], references: [id])
+  achievement   Achievement @relation(fields: [achievementId], references: [id])
+  @@id([userId, achievementId])
+}
+
+model Notification {
+  id        String @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String @db.Text
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User @relation(fields: [userId], references: [id])
+  @@index([userId, readAt, createdAt])
+}
+
+model AuditLog {
+  id          String @id @default(cuid())
+  actorId     String?
+  action      String
+  entityType  String
+  entityId    String?
+  details     Json?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+  actor       User? @relation("AuditActor", fields: [actorId], references: [id])
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model SessionToken {
+  id        String @id @default(cuid())
+  userId    String
+  tokenHash String @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, expiresAt])
+}
+
+model PasswordResetToken {
+  id        String @id @default(cuid())
+  userId    String
+  tokenHash String @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, expiresAt])
+}
+
+model OwnershipTransfer {
+  id          String @id @default(cuid())
+  fromUserId  String
+  toUserId    String
+  status      OwnershipTransferStatus @default(PENDING)
+  tokenHash   String @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime @default(now())
+  @@index([status, expiresAt])
+}

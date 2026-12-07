@@ -1,0 +1,33 @@
+{
+  "name": "the-play-club",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Invitation-only running and recreational sports club platform",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c yellow,cyan \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w frontend",
+    "start": "npm run start -w backend",
+    "db:generate": "npm run db:generate -w backend",
+    "db:migrate": "npm run db:migrate -w backend",
+    "db:seed": "npm run db:seed -w backend",
+    "bootstrap:owner": "npm run bootstrap:owner -w backend",
+    "test": "npm run test -w backend && npm run test -w frontend",
+    "test:reset": "npm run test:reset -w backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.2"
+  },
+  "overrides": {
+    "effect": "^3.22.5"
+  },
+  "allowScripts": {
+    "prisma": true,
+    "@prisma/client": true,
+    "@prisma/engines": true,
+    "tesseract.js": true
+  }
+}
