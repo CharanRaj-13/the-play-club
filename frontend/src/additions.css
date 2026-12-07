@@ -14,3 +14,127 @@
 .archived-event-list{margin-top:28px;border-top:1px solid var(--line);padding-top:18px}
 .archived-event-list>summary{color:var(--steel);font-size:11px;cursor:pointer;letter-spacing:.04em}
 .archived-event-list .review-card{opacity:.82}
+
+/* Admin-only responsive containment and navigation */
+.admin-page,
+.admin-page .admin-table,
+.admin-page .invite-manager,
+.admin-page .member-table {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.admin-page .admin-tabs {
+  min-width: 0;
+  flex-wrap: wrap;
+  column-gap: clamp(12px, 2vw, 22px);
+  row-gap: 0;
+}
+
+.admin-page .admin-tabs button {
+  white-space: nowrap;
+}
+
+.admin-page .review-card > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-page .review-actions {
+  min-width: 0;
+}
+
+.admin-page .review-actions .button {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.admin-page .event-editor input,
+.admin-page .event-editor select,
+.admin-page .event-editor textarea,
+.admin-page .invite-manager input {
+  width: 100%;
+  min-width: 0;
+}
+
+.admin-page .member-row {
+  min-width: 0;
+}
+
+.admin-page .member-row > b,
+.admin-page .member-row > small,
+.admin-page .audit-row > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-page .audit-row {
+  min-width: 0;
+  grid-template-columns: minmax(120px, 160px) minmax(0, 1fr) minmax(0, 1.5fr);
+}
+
+@media (max-width: 700px) {
+  .admin-page {
+    overflow-x: clip;
+  }
+
+  .admin-page .admin-tabs {
+    column-gap: 16px;
+    row-gap: 2px;
+  }
+
+  .admin-page .event-editor .field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-page .member-row {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    align-items: center;
+  }
+
+  .admin-page .member-row > .avatar,
+  .admin-page .member-row > .status-dot {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    justify-self: center;
+  }
+
+  .admin-page .member-row > b {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .admin-page .member-row > small {
+    display: block;
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .admin-page .member-row > .status-label {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .admin-page .member-controls,
+  .admin-page .member-row > .button {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: end;
+  }
+
+  .admin-page .member-controls {
+    flex-direction: column;
+  }
+
+  .admin-page .member-row select {
+    width: 80px;
+    min-width: 0;
+  }
+
+  .admin-page .audit-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
