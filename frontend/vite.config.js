@@ -14,7 +14,14 @@ export default defineConfig({
       filename: 'service-worker.js',
       injectRegister: false,
       registerType: 'prompt',
-      includeAssets: ['offline.html', 'icons/apple-touch-icon.png'],
+      includeAssets: [
+        'offline.html',
+        'favicon.ico',
+        'favicon.svg',
+        'favicon-16x16.png',
+        'favicon-32x32.png',
+        'icons/apple-touch-icon.png',
+      ],
       manifest: {
         name: 'The Play Club',
         short_name: 'Play Club',
@@ -33,7 +40,7 @@ export default defineConfig({
         ],
       },
       injectManifest: {
-        globPatterns: ['**/*.{html,js,css,svg,png,webp,woff2}'],
+        globPatterns: ['**/*.{html,js,css,svg,png,ico,webp,woff2}'],
         globIgnores: ['**/node_modules/**'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
